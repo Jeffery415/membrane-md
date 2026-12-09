@@ -112,6 +112,25 @@ two-atom group:
 Order within the pair does not matter for a distance. For a genuine
 group-to-group minimum, use `gmx pairdist -type min` instead.
 
+## A `.gro` index column wraps past 99999
+
+The atom index in a `.gro` file has five columns, so in a system with more than
+99999 atoms it wraps: atom 120785 is written as `20785`, colliding with the
+real atom 20785. The residue number in columns 1-5 wraps the same way.
+
+Both are labels for display. The true 1-based atom index is the line's ordinal
+position, which is what GROMACS itself uses and what `gmx select -oi` emits.
+Building a lookup keyed on the *printed* index silently mislabels every atom
+past the wrap -- and silently is the problem: it does not fail, it just returns
+the wrong residues. The symptom that exposed it here was a protein-only
+selection reporting water molecules.
+
+## `gmx select -oi` writes 1-based indices
+
+Not zero-based. Worth confirming against a known atom rather than assuming,
+since the two bases differ by one and an off-by-one in an atom index gives you
+a neighbouring atom in the same residue, which looks plausible.
+
 ## `trjconv` ordering for centring
 
 Three passes, in this order and no other:
