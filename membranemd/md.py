@@ -10,8 +10,7 @@ from __future__ import annotations
 import os
 import shutil
 
-TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            os.pardir, "templates")
+TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
 STAGES = ("minim_posres", "minim", "nvt", "npt", "production")
 

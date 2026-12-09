@@ -15,8 +15,8 @@ dependencies = ["numpy>=1.24", "scipy>=1.10", "networkx>=3.0", "pyyaml>=6.0"]
 membranemd = "membranemd.cli:main"
 
 [tool.setuptools]
-packages = ["membranemd"]
+packages = ["membranemd", "membranemd.analyses"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-membranemd = ["../templates/mdp/*.mdp"]
+membranemd = ["templates/mdp/*.mdp"]

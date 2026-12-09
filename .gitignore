@@ -32,3 +32,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+
+# --- build artefacts -------------------------------------------------------
+/build/
+/dist/

@@ -10,7 +10,7 @@ Its cost is that the retained lipid/water shell is relaxed around the *old*
 conformation, so the swap leaves hard contacts -- routinely 0.5 angstrom, well
 inside any sane cutoff. Waters can be deleted, but lipids cannot without
 changing the composition, so the fix is a position-restrained minimisation
-before anything else runs. `templates/mdp/minim_posres.mdp` is that stage and
+before anything else runs. `membranemd/templates/mdp/minim_posres.mdp` is that stage and
 skipping it is the single most likely way to make this pipeline blow up.
 """
 from __future__ import annotations
