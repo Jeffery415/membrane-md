@@ -53,13 +53,13 @@ class Protonation:
         if not isinstance(states, dict):
             raise ConfigError(
                 "protein.protonation.states must map residue numbers to "
-                "residue names, e.g. {622: GLU, 45: HIP}")
+                "residue names, e.g. {101: GLH, 45: HIP}")
         try:
             states = {int(k): str(v).upper() for k, v in states.items()}
         except (TypeError, ValueError) as exc:
             raise ConfigError(
                 "protein.protonation.states keys must be residue numbers and "
-                "values residue names, e.g. {622: GLU, 45: HIP}") from exc
+                "values residue names, e.g. {101: GLH, 45: HIP}") from exc
         return Protonation(
             from_reference=d.get("from_reference", legacy.get("reference_pdb")),
             states=states,
