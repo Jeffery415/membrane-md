@@ -1,0 +1,16 @@
+# conda env create -f environment.yml && conda activate membranemd
+#
+# GROMACS is NOT installed here: the pipeline calls whatever `gmx` the cluster
+# provides, via the environment module named in the config (md.gmx_module).
+# Mixing a conda GROMACS with a cluster's GPU build is a reliable way to lose
+# an afternoon.
+name: membranemd
+channels: [conda-forge]
+dependencies:
+  - python>=3.10
+  - numpy>=1.24
+  - scipy>=1.10
+  - networkx>=3.0
+  - pyyaml>=6.0
+  - pytest
+  - pip

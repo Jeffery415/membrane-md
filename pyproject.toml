@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "membranemd"
+version = "0.1.0"
+description = "Membrane-protein MD pipeline: model -> topology -> MD -> centred trajectory -> pluggable analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["numpy>=1.24", "scipy>=1.10", "networkx>=3.0", "pyyaml>=6.0"]
+
+[project.scripts]
+membranemd = "membranemd.cli:main"
+
+[tool.setuptools]
+packages = ["membranemd"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+membranemd = ["../templates/mdp/*.mdp"]

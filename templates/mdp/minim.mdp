@@ -1,0 +1,12 @@
+; Stage 1: unrestrained steepest descent, run after minim_posres.mdp.
+integrator  = steep
+emtol       = 100.0         ; stop when max force < 100 kJ/mol/nm
+emstep      = 0.01
+nsteps      = 500000
+nstlist     = 1
+ns_type     = grid
+rlist       = 1.2
+coulombtype = PME
+rcoulomb    = 1.2
+rvdw        = 1.2
+pbc         = xyz

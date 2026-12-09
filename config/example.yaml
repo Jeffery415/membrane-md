@@ -1,0 +1,148 @@
+# Template config. Copy it, edit the paths, and run `membranemd validate`
+# before anything else -- it checks the inputs that would otherwise fail hours
+# later or, worse, succeed with the wrong numbers.
+#
+# Every field is documented in docs/CONFIG.md.
+
+name: my_run
+workdir: ~/md/my_run            # everything is written here; keep it out of the repo
+
+# ---------------------------------------------------------------------------
+# The equilibrated system whose membrane, water and ions are reused. Its
+# protein (and ligand, if any) are replaced; everything else is kept.
+#
+# n_protein_atoms / n_ligand_atoms say where those blocks end in its ions.gro.
+# Getting them wrong silently corrupts every coordinate downstream, so
+# `validate` checks that the block it identifies as the ligand really is one.
+# ---------------------------------------------------------------------------
+reference:
+  dir: ~/md/equilibrated_system     # holds ions.gro, topol.top, *.itp, *.ff/
+  n_protein_atoms: 7424
+  n_ligand_atoms: 56                # 0 for an apo system
+
+# tag -> model PDB. Tags name the output directories (sys_<tag>).
+# Each model must be the same construct as the reference: same residues, same
+# order. `prep` fails loudly if the resulting topology is not interchangeable.
+models:
+  modelA: ~/models/model_a.pdb
+  modelB: ~/models/model_b.pdb
+
+protein:
+  chain: A
+  forcefield: amber14sb
+  water: none                       # solvent comes from the reference
+
+  # ---- protonation -------------------------------------------------------
+  # Three layers, each overriding the last:
+  #   1. the model PDB's own residue names
+  #   2. from_reference -- copied by position from a construct PDB, which is
+  #      how a new model is made comparable to an existing run
+  #   3. states -- explicit, and always wins
+  #
+  # `membranemd protonation -c <this file>` prints the resulting states as a
+  # block you can paste below and edit. An entry that would turn a residue into
+  # a *different amino acid* is rejected rather than applied.
+  #
+  # amber14sb selects protonation through residue names, and pdb2gmx has no
+  # flag for it, so these are applied by renaming residues before pdb2gmx runs:
+  #   GLH/ASH  neutral Glu/Asp      HID/HIE  neutral His (ND1 / NE2 proton)
+  #   HIP      charged His          LYN      neutral Lys
+  #   CYM      thiolate             CYX      cysteine in a disulfide
+  protonation:
+    # from_reference: ~/md/equilibrated_system/protein.pdb
+    states: {}
+    # states:
+    #   45: HIP
+    #   100: HIE
+    #   212: GLH
+
+    # Refuse to run unless every non-standard state is listed above, so none is
+    # inherited silently. Worth setting once the states are settled.
+    require_explicit: false
+
+  # 'decline' answers no to every disulfide pdb2gmx offers, 'accept' answers
+  # yes, 'auto' omits -ss. Decline is the default because a model may carry a
+  # disulfide the reference topology does not: accepting it builds CYX and the
+  # topology stops matching, which breaks the whole approach.
+  disulfides: decline
+
+# ---------------------------------------------------------------------------
+# Delete this whole section for an apo system (and set n_ligand_atoms: 0).
+# ---------------------------------------------------------------------------
+ligand:
+  resname_model: LIG               # residue name in the model PDB
+  resname_top: UNL                 # residue name in the reference topology
+  # itp: ~/params/myligand.itp     # defaults to <reference>/ligand.itp
+
+  # How many hydrogens may be placed geometrically. A ligand's charge state
+  # lives entirely in its hydrogen count, so one hydrogen the topology needs
+  # but the model lacks is usually a protonation state and is built; many
+  # missing hydrogens mean the mapping is wrong. This cap tells them apart.
+  max_built_h: 1
+
+  # The net charge you intend. A wrong charge state is easy to miss: the
+  # topology still builds and the system is still neutral overall, because the
+  # ion count absorbs the difference. Stating it makes that a check.
+  expect_charge: 0.0
+
+build:
+  prefix: sys
+  fit_atom: CA
+  solvent_resname: TP3
+  cut_any_nm: 0.20                 # delete solvent within this of any solute atom
+  cut_heavy_nm: 0.26               # ...or this of a solute heavy atom
+  charge_tolerance: 1.0e-6
+
+  # Merged index groups. Members are matched *exactly* and merged by group
+  # number, never by name -- make_ndx matches names by substring and will
+  # silently drop one like "Cl-". See docs/GOTCHAS.md.
+  index_groups:
+    SOL_Ion: [TP3, "Na+", "Cl-"]
+    MEM: [POPG, POPE]
+
+md:
+  gmx_module: GROMACS/2024.6       # environment module loaded before every gmx call
+  replicas: 3                      # independent runs per model
+  temperature_K: 310
+  dt_ps: 0.002
+  nvt_dt_ps: 0.001
+  nvt_ps: 200
+  npt_ns: 1
+  production_ns: 1000
+  output_every_ps: 50
+  tau_t_ps: 0.1
+  tau_t_prod_ps: 0.5
+
+  # Must partition the system exactly once; `build` verifies this, because
+  # grompp checks only that the groups exist, not that they cover everything.
+  tc_grps: [Protein, SOL_Ion, MEM, UNL]
+
+  production_prefix: prod
+  centered_xtc: center_aligned.xtc
+  center_group: System
+  output_group: System
+  fit_group: Protein               # the frame later RMSDs are measured in
+
+slurm:
+  partitions: [gpu]
+  cpus_per_task: 8
+  gpus: 1
+  time: "48:00:00"
+
+analysis:
+  equilibrate_ns: 500              # excluded from means, not from maxima
+  salt_bridge_A: 4.0
+
+# ---------------------------------------------------------------------------
+# Analyses. `membranemd analyses -c <this file>` lists the registered types.
+#
+# Only a demonstration analysis ships with the pipeline; real ones are separate
+# packages, listed here and loaded before the types are resolved. See
+# docs/ANALYSES.md for the interface -- it is one small class.
+# ---------------------------------------------------------------------------
+# plugins:
+#   - mylab_analyses
+
+analyses:
+  - type: gyration
+    group: Protein
